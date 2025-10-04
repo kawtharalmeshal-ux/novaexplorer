@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Earth or Beyond — Journey</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="journey-page">
+  <div class="stars-bg"></div>
+
+  <header class="topbar">
+    <a class="logo" href="index.html">⬅ Home</a>
+    <h1>🪐 Choose a planet to explore</h1>
+  </header>
+
+  <section class="planet-grid">
+    <!-- Each card links to planet.html?planet=<key> -->
+    <a class="planet-card" href="planet.html?planet=Kepler-452b">
+      <div class="planet-thumb thumb-earth"></div>
+      <h2>Kepler-452b</h2>
+      <p class="muted">A super-Earth — larger and warmer than Earth.</p>
+    </a>
+
+    <a class="planet-card" href="planet.html?planet=Proxima-b">
+      <div class="planet-thumb thumb-proxima"></div>
+      <h2>Proxima b</h2>
+      <p class="muted">Closest exoplanet — battered by stellar flares.</p>
+    </a>
+
+    <a class="planet-card" href="planet.html?planet=Gliese-581g">
+      <div class="planet-thumb thumb-gliese"></div>
+      <h2>Gliese 581g</h2>
+      <p class="muted">Candidate in the habitable zone — existence debated.</p>
+    </a>
+  </section>
+
+  <footer class="small center">Click a planet to view detailed mission data</footer>
+</body>
+</html>

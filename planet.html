@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Earth or Beyond — Planet</title>
+
+  <link rel="stylesheet" href="style.css" />
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r152/three.min.js"></script>
+</head>
+<body class="planet-detail-page">
+  <div class="stars-bg"></div>
+
+  <header class="topbar">
+    <a class="logo" href="journey.html">⬅ Back to Journey</a>
+    <h1 id="pageTitle">Exploring...</h1>
+  </header>
+
+  <main class="planet-main">
+    <div id="canvasWrap">
+      <canvas id="planetCanvas"></canvas>
+      <!-- subtle glow / orbit ring -->
+      <div class="planet-overlay"></div>
+    </div>
+
+    <aside class="info-panel">
+      <h2 id="planetName">—</h2>
+      <p id="planetSummary" class="muted"></p>
+
+      <dl class="info-list">
+        <div><dt>Temperature</dt><dd id="planetTemp">—</dd></div>
+        <div><dt>Distance</dt><dd id="planetDistance">—</dd></div>
+        <div><dt>Habitability</dt><dd id="planetHabit">—</dd></div>
+      </dl>
+
+      <div class="controls">
+        <button id="zoomIn" class="small-btn">Zoom In</button>
+        <button id="zoomOut" class="small-btn">Zoom Out</button>
+      </div>
+
+      <div id="errorBox" class="error-box hidden" aria-live="polite">
+        <div class="glitch" id="glitchText"></div>
+      </div>
+
+      <p class="small muted" style="margin-top:18px">The probe analyzes environment for 90 seconds...</p>
+    </aside>
+  </main>
+
+  <script>
+    /* ---------- Planet dataset ---------- */
+    const PLANETS = {
+      "Kepler-452b": {
+        display: "Kepler-452b",
+        texture: "https://threejs.org/examples/textures/earth_atmos_2048.jpg",
+        summary: "A super-Earth in the habitable zone. Larger than Earth — likely hotter with stronger gravity.",
+        temp: "Average ~ +29°C relative to Earth (est.)",
+        distance: "≈ 1,402 light years",
+        habit: "Low — likely too hot & higher gravity"
+      },
+      "Proxima-b": {
+        display: "Proxima b",
+        texture: "https://threejs.org/examples/textures/planets/moon_1024.jpg",
+        summary: "Orbits Proxima Centauri (our nearest star). Exposed to frequent strong flares and radiation.",
+        temp: "Estimated average ~ −39°C (very uncertain)",
+        distance: "≈ 4.24 light years",
+        habit: "Very Low — harsh stellar activity"
+      },
+      "Gliese-581g": {
+        display: "Gliese 581g",
+        texture: "https://threejs.org/examples/textures/planets/mars_1024.jpg",
+        summary: "A debated candidate in the habitable zone. Data and existence are uncertain.",
+        temp: "Estimated ~ −37°C (very uncertain)",
+        distance: "≈ 20 light years",
+        habit: "Unknown / Contested"
+      }
+    };
+
+    /* ---------- determine which planet ---------- */
+    const urlParams = new URLSearchParams(window.location.search);
+    const key = urlParams.get("planet") || "Kepler-452b";
+    const meta = PLANETS[key] || PLANETS["Kepler-452b"];
+
+    // Fill UI text
+    document.getElementById("pageTitle").textContent = "Exploring " + meta.display;
+    document.getElementById("planetName").textContent = meta.display;
+    document.getElementById("planetSummary").textContent = meta.summary;
+    document.getElementById("planetTemp").textContent = meta.temp;
+    document.getElementById("planetDistance").textContent = meta.distance;
+    document.getElementById("planetHabit").textContent = meta.habit;
+
+    /* ---------- Three.js 3D Planet ---------- */
+    const canvas = document.getElementById("planetCanvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    function resizeRenderer() {
+      const wrap = document.getElementById("canvasWrap");
+      const w = Math.min(window.innerWidth * 0.55, 900);
+      const h = Math.min(window.innerHeight * 0.8, 700);
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1000);
+    camera.position.z = 6;
+
+    const light = new THREE.DirectionalLight(0xffffff, 1.2);
+    light.position.set(5, 3, 5);
+    scene.add(light);
+
+    const ambient = new THREE.AmbientLight(0x333344);
+    scene.add(ambient);
+
+    const geometry = new THREE.SphereGeometry(2.4, 64, 64);
+
+    const loader = new THREE.TextureLoader();
+    const material = new THREE.MeshStandardMaterial({
+      map: loader.load(meta.texture),
+      roughness: 1,
+      metalness: 0
+    });
+
+    const sphere = new THREE.Mesh(geometry, material);
+    scene.add(sphere);
+
+    // subtle atmosphere (faint glow)
+    const atmosphereGeo = new THREE.SphereGeometry(2.55, 64, 64);
+    const atmosphereMat = new THREE.MeshBasicMaterial({
+      color: 0x88aaff,
+      transparent: true,
+      opacity: 0.06,
+      blending: THREE.AdditiveBlending
+    });
+    const atmosphere = new THREE.Mesh(atmosphereGeo, atmosphereMat);
+    scene.add(atmosphere);
+
+    // render loop
+    function animate() {
+      requestAnimationFrame(animate);
+      sphere.rotation.y += 0.004;
+      atmosphere.rotation.y += 0.003;
+      renderer.render(scene, camera);
+    }
+
+    // initialize size + start
+    resizeRenderer();
+    animate();
+    window.addEventListener("resize", resizeRenderer);
+
+    // zoom controls
+    document.getElementById("zoomIn").addEventListener("click", () => {
+      camera.position.z = Math.max(3.5, camera.position.z - 1);
+    });
+    document.getElementById("zoomOut").addEventListener("click", () => {
+      camera.position.z = Math.min(12, camera.position.z + 1);
+    });
+
+    /* ---------- After 90 seconds show error with typing + glitch effect ---------- */
+    const ERROR_DELAY_MS = 90000; // 90 seconds
+    const errorBox = document.getElementById("errorBox");
+    const glitchText = document.getElementById("glitchText");
+    const errorMessage = "❌ SYSTEM: Atmosphere analysis complete — UNSUITABLE FOR HUMAN LIFE. MISSION FAILED.";
+
+    setTimeout(() => {
+      // show error container
+      errorBox.classList.remove("hidden");
+
+      // typing effect
+      let i = 0;
+      function typeChar() {
+        if (i < errorMessage.length) {
+          glitchText.textContent += errorMessage.charAt(i);
+          i++;
+          // variable typing speed for realism
+          setTimeout(typeChar, 28 + Math.random() * 80);
+        } else {
+          // after typed, keep glitch animation running
+          errorBox.classList.add("glitch-active");
+        }
+      }
+      typeChar();
+    }, ERROR_DELAY_MS);
+  </script>
+</body>
+</html>
